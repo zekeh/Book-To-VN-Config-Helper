@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Book-to-VN Config Helper</title>
+  <link rel="stylesheet" href="/style.css?v=20261221b">
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Book-to-VN Config Helper</h1>
+      <p>Create line-by-line visual-novel JSON for EPUB and SRT books.</p>
+    </div>
+    <div id="status" role="status">Ready</div>
+  </header>
+
+  <section class="panel open-book">
+    <h2>1. Open a book</h2>
+    <div class="grid four">
+      <label>EPUB or SRT path
+        <div class="row"><input id="bookPath" spellcheck="false"><button id="browseBook">Browse</button></div>
+      </label>
+      <label>Optional art EPUB for an SRT
+        <div class="row"><input id="artEpubPath" spellcheck="false"><button id="browseArt">Browse</button></div>
+      </label>
+      <label>Asset folders/files (semicolon separated)
+        <input id="assetPaths" spellcheck="false" value="assets/GIFS;assets/portraits;assets/backgrounds">
+      </label>
+      <div class="actions vertical">
+        <button id="openBook" class="primary">Open book</button>
+        <button id="scanAssets">Scan assets</button>
+      </div>
+    </div>
+    <div class="row import-open-row">
+      <label>Optional config JSON to load after opening
+        <input id="configPath" spellcheck="false" placeholder="Previously exported config.json">
+      </label>
+      <button id="browseConfig" type="button">Browse</button>
+    </div>
+  </section>
+
+  <main id="workspace" class="hidden">
+    <section class="panel book-panel">
+      <div class="book-heading">
+        <div><h2 id="bookTitle"></h2><span id="bookMeta"></span></div>
+        <div class="row">
+          <button id="importConfig">Import config JSON</button>
+          <button id="matchArtwork" disabled>Match EPUB images</button>
+          <button id="validateConfig">Validate</button>
+        </div>
+      </div>
+      <details>
+        <summary>Book-wide defaults</summary>
+        <div class="style-grid" id="bookStyleControls">
+          <label>Font<select data-book="font" class="font-select"><option value="">Reader setting</option></select></label>
+          <label>Font size<input data-book="font_size" type="number" min="14" max="48" placeholder="14-48"></label>
+          <label>Text color<input data-book="text_color" type="text" placeholder="#FFF3D9"><input data-color-for="text_color" type="color"></label>
+          <label>Textbox color<input data-book="textbox_color" type="text" placeholder="#18243BEF"><input data-color-for="textbox_color" type="color"></label>
+          <label>Speaker color<input data-book="speaker_color" type="text" placeholder="#FFD076"><input data-color-for="speaker_color" type="color"></label>
+          <label>Chapter color<input data-book="chapter_color" type="text" placeholder="#C0DAFF"><input data-color-for="chapter_color" type="color"></label>
+          <label>Outline size<input data-book="outline_size" type="number" min="0" max="12" placeholder="0-12"></label>
+          <label>Outline color<input data-book="outline_color" type="text" placeholder="#000000"><input data-color-for="outline_color" type="color"></label>
+          <label>Voice volume<input data-book="voice_volume" type="number" min="0" max="100" placeholder="0-100"></label>
+        </div>
+        <label>Book-wide furigana <small>one pair per line: text=reading</small>
+          <textarea id="bookFurigana" rows="3" spellcheck="false" placeholder="私=わたし&#10;猫=ねこ"></textarea>
+        </label>
+      </details>
+    </section>
+
+    <div class="columns">
+      <aside class="panel lines-panel">
+        <div class="row line-tools">
+          <input id="jumpLine" type="number" min="1" placeholder="Line">
+          <button id="jumpButton">Go</button>
+          <input id="lineFilter" placeholder="Filter text">
+        </div>
+        <div class="row line-tools">
+          <button id="prevLine">← Previous</button>
+          <button id="nextLine">Next →</button>
+        </div>
+        <div id="lineList" class="line-list" tabindex="0"></div>
+      </aside>
+
+      <section class="panel editor-panel">
+        <h2>Line <span id="currentLineLabel">—</span></h2>
+        <div id="chapterLabel" class="chapter-label"></div>
+        <div id="passageText" class="passage"></div>
+        <div id="artSuggestion" class="art-suggestion hidden"></div>
+
+        <div class="style-grid">
+          <label>Speaker<input id="speaker" type="text" placeholder="Narrator"></label>
+          <label>Portrait<select id="portrait" data-kind="image"><option value="">None</option></select></label>
+          <label>Illustration<select id="image" data-kind="image"><option value="">None</option></select></label>
+          <label>Background<select id="background" data-kind="image"><option value="">None</option></select></label>
+          <label>Music<select id="music" data-kind="audio"><option value="">None</option></select></label>
+          <label>Voice clip<select id="voice" data-kind="audio"><option value="">None</option></select></label>
+          <label>Font<select id="font" data-kind="font"><option value="">Book font</option></select></label>
+          <label>Font size<input id="font_size" type="number" min="14" max="48" placeholder="Book size"></label>
+          <label>Text color<input id="text_color" type="text" placeholder="#FFF3D9"><input data-line-color-for="text_color" type="color"></label>
+          <label>Textbox color<input id="textbox_color" type="text" placeholder="#18243BEF"><input data-line-color-for="textbox_color" type="color"></label>
+          <label>Speaker color<input id="speaker_color" type="text" placeholder="#FFD076"><input data-line-color-for="speaker_color" type="color"></label>
+          <label>Chapter color<input id="chapter_color" type="text" placeholder="#C0DAFF"><input data-line-color-for="chapter_color" type="color"></label>
+          <label>Outline size<input id="outline_size" type="number" min="0" max="12" placeholder="Book outline"></label>
+          <label>Outline color<input id="outline_color" type="text" placeholder="#000000"><input data-line-color-for="outline_color" type="color"></label>
+          <label>Voice volume<input id="voice_volume" type="number" min="0" max="100" placeholder="Book volume"></label>
+        </div>
+        <label>Line furigana <small>one pair per line: text=reading</small>
+          <textarea id="lineFurigana" rows="3" spellcheck="false"></textarea>
+        </label>
+
+        <div class="apply-box">
+          <label>Range <input id="rangeInput" type="text" spellcheck="false" placeholder="12-18 or 12"></label>
+          <div class="row wrap">
+            <button id="saveLine" class="primary">Save line</button>
+            <button id="mergeRange">Merge into range</button>
+            <button id="replaceRange">Replace range</button>
+            <button id="clearLine" class="danger">Clear line</button>
+          </div>
+        </div>
+
+        <details class="asset-browser">
+          <summary>Asset browser (<span id="assetCount">0</span>)</summary>
+          <div class="row"><input id="assetFilter" placeholder="Filter assets"><select id="assetKindFilter"><option value="">All types</option><option value="image">Images</option><option value="audio">Audio</option><option value="font">Fonts</option></select></div>
+          <div id="assetGrid" class="asset-grid"></div>
+        </details>
+      </section>
+
+      <section class="panel preview-panel">
+        <h2>Preview</h2>
+        <div id="preview" class="preview">
+          <div id="previewBg" class="preview-bg"></div>
+          <img id="previewImage" class="preview-image hidden" alt="illustration preview">
+          <div id="previewArtNote" class="preview-note hidden"></div>
+          <img id="previewPortrait" class="preview-portrait hidden" alt="portrait preview">
+          <div id="previewTextbox" class="preview-textbox">
+            <div id="previewSpeaker"></div>
+            <div id="previewText"></div>
+          </div>
+        </div>
+        <p class="hint">Preview is approximate. Book-to-VN performs final layout, GIF animation, text splitting and audio playback.</p>
+
+        <h2>Export</h2>
+        <label>Output JSON path<input id="outputPath" spellcheck="false" value="samples/book-config.json"></label>
+        <label class="check"><input id="copyMedia" type="checkbox" checked> Copy referenced media beside the JSON</label>
+        <button id="exportConfig" class="primary wide">Export config</button>
+        <pre id="validationOutput"></pre>
+      </section>
+    </div>
+  </main>
+
+  <div id="artworkModal" class="modal hidden" role="dialog" aria-labelledby="artworkModalTitle">
+    <div class="modal-card">
+      <div class="modal-heading">
+        <div>
+          <h2 id="artworkModalTitle">EPUB image placement</h2>
+          <p>Preview where embedded EPUB images will be inserted, then choose which placements to apply. When several images share a line, choose one.</p>
+        </div>
+        <button id="closeArtwork" aria-label="Close">×</button>
+      </div>
+      <div class="row wrap modal-actions">
+        <button id="selectAllArtwork">Select recommended</button>
+        <button id="selectNoArtwork">Select none</button>
+        <span id="artworkSummary"></span>
+      </div>
+      <div id="artworkMatches" class="artwork-list"></div>
+      <div class="modal-footer">
+        <button id="applyArtwork" class="primary">Apply selected placements</button>
+        <button id="closeArtworkBottom">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/core.js?v=20261223a"></script>
+  <script src="/js/assets.js?v=20261223a"></script>
+  <script src="/js/artwork-data.js?v=20261223a"></script>
+  <script src="/js/artwork-ui.js?v=20261223a"></script>
+  <script src="/js/lines.js?v=20261223a"></script>
+  <script src="/js/config.js?v=20261223a"></script>
+  <script src="/js/preview.js?v=20261223a"></script>
+  <script src="/app.js?v=20261223a"></script>
+</body>
+</html>
