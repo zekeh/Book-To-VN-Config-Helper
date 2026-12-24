@@ -15,6 +15,7 @@ from .book_payloads import epub_payload, srt_payload
 from .config_import import load_config_import
 from .config_model import validate_config, write_config
 from .file_picker import pick_file
+from .furigana import generate_configuration_furigana
 
 
 def norm_file_key(path: str | Path) -> str:
@@ -129,6 +130,7 @@ class Handler(BaseHTTPRequestHandler):
                 "/api/export": self.api_export,
                 "/api/pick_file": self.api_pick_file,
                 "/api/import_config": self.api_import_config,
+                "/api/generate_furigana": self.api_generate_furigana,
             }
             if route not in handlers:
                 self.send_json({"error": "Unknown API route"}, 404)
@@ -178,6 +180,19 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(config, dict):
             raise ValueError("config must be an object")
         self.send_json({"problems": validate_config(config, count)})
+
+    def api_generate_furigana(self, data: dict) -> None:
+        """Generate compact book-wide and context-specific furigana mappings."""
+        passages = data.get("passages")
+        if not isinstance(passages, list) or any(not isinstance(passage, str) for passage in passages):
+            raise ValueError("passages must be a list of strings")
+        book_overrides = data.get("book_overrides", {})
+        line_overrides = data.get("line_overrides", {})
+        if not isinstance(book_overrides, dict):
+            raise ValueError("book_overrides must be an object")
+        if not isinstance(line_overrides, dict):
+            raise ValueError("line_overrides must be an object")
+        self.send_json(generate_configuration_furigana(passages, book_overrides, line_overrides))
 
     def api_import_config(self, data: dict) -> None:
         """Load a previously exported config and register its existing media files."""

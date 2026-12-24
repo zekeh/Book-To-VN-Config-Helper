@@ -114,6 +114,51 @@ async function importConfigFromFile(path, showMessage = true) {
   return result;
 }
 
+/** Return existing line-level furigana overrides keyed by one-based line number. */
+function lineFuriganaOverrides() {
+  const overrides = {};
+  for (const [line, patch] of Object.entries(state.patches)) {
+    if (patch.furigana && Object.keys(patch.furigana).length) overrides[line] = patch.furigana;
+  }
+  return overrides;
+}
+
+/** Generate furigana for the whole book and merge it into editable configuration state. */
+async function generateBookFurigana() {
+  if (!state.passages.length) return;
+  setStatus("Generating furigana…");
+  const existing = parseFurigana($("bookFurigana").value);
+  const result = await api("/api/generate_furigana", {
+    passages: state.passages.map((passage) => passage.text),
+    book_overrides: existing,
+    line_overrides: lineFuriganaOverrides(),
+  });
+
+  $("bookFurigana").value = furiganaText({ ...(result.furigana || {}), ...existing });
+  for (const [line, generated] of Object.entries(result.lines || {})) {
+    const patch = { ...(state.patches[line] || {}) };
+    patch.furigana = { ...generated, ...(patch.furigana || {}) };
+    state.patches[line] = patch;
+  }
+  renderLineList();
+  setLineForm(state.patches[state.currentLine] || {});
+
+  const stats = result.stats || {};
+  const linePart = stats.line_entries
+    ? ` and ${stats.line_entries} line-specific entries on ${stats.lines_with_entries} lines`
+    : "";
+  const ambiguousPart = stats.ambiguous_terms
+    ? ` ${stats.ambiguous_terms} ambiguous terms use their context-specific readings per line.`
+    : "";
+  const unresolvedPart = stats.unresolved_tokens
+    ? ` ${stats.unresolved_tokens} tokens need manual readings.`
+    : "";
+  setStatus(
+    `Generated ${stats.book_entries || 0} book-wide furigana entries${linePart}. Existing entries were kept.${ambiguousPart}${unresolvedPart}`,
+    Boolean(stats.unresolved_tokens),
+  );
+}
+
 /** Validate the current configuration and display any compatibility problems. */
 async function validateCurrent() {
   const output = $("validationOutput");

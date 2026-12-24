@@ -14,6 +14,7 @@ from vnconfig.artwork import align_epub_art_to_srt
 from vnconfig.config_import import load_config_import
 from vnconfig.config_model import compress_line_patches, validate_config, write_config
 from vnconfig.epub_parser import EpubBook, read_epub
+from vnconfig.furigana import build_configuration_maps, generate_configuration_furigana, split_reading
 from vnconfig.srt_parser import SrtBook, SrtCue, read_srt
 
 
@@ -89,6 +90,61 @@ class ParserTests(unittest.TestCase):
             [image["zip_path"] for image in payload["image_pages"]["1"]],
             ["images/a.png", "images/b.png"],
         )
+
+
+class FuriganaTests(unittest.TestCase):
+    def test_split_reading_aligns_okurigana(self) -> None:
+        """Verify generated readings exclude trailing and internal okurigana."""
+        self.assertEqual(split_reading("澱ん", "ヨドン"), [("澱", "よど")])
+        self.assertEqual(split_reading("出会っ", "デアッ"), [("出会", "であ")])
+        self.assertEqual(split_reading("駆け抜け", "カケヌケ"), [("駆", "か"), ("抜", "ぬ")])
+        self.assertEqual(split_reading("街角", "マチカド"), [("街角", "まちかど")])
+        self.assertEqual(split_reading("五、六", "ゴロク"), [("五、六", "ごろく")])
+
+    def test_generation_builds_book_wide_pairs(self) -> None:
+        """Verify MeCab-generated passages become config text/reading pairs."""
+        result = generate_configuration_furigana([
+            "澱んだ街角で僕らは出会った。",
+            "お茶にお煎餅、よく合いますね",
+        ])
+        self.assertEqual(result["furigana"]["街角"], "まちかど")
+        self.assertEqual(result["furigana"]["出会"], "であ")
+        self.assertEqual(result["furigana"]["煎餅"], "せんべい")
+        self.assertEqual(result["furigana"]["合"], "あ")
+        self.assertEqual(result["stats"]["unresolved_tokens"], 0)
+
+    def test_generation_merges_contiguous_kanji_across_token_boundaries(self) -> None:
+        """Verify tokenizer boundaries do not fragment compounds such as 人食い遊園地."""
+        result = generate_configuration_furigana(["「人食い遊園地、ってのがあるんだけどさ」"])
+        self.assertEqual(result["furigana"]["人食"], "ひとぐ")
+        self.assertEqual(result["furigana"]["遊園地"], "ゆうえんち")
+        self.assertNotIn("人", result["furigana"])
+        self.assertNotIn("食", result["furigana"])
+
+    def test_generation_includes_chokugo(self) -> None:
+        """Verify the regression passage generates 直後 as a book-wide reading."""
+        result = generate_configuration_furigana(["直後、ぎょっとした。"])
+        self.assertEqual(result["furigana"], {"直後": "ちょくご"})
+        self.assertEqual(result["lines"], {})
+
+    def test_conflicting_readings_are_line_specific(self) -> None:
+        """Verify ambiguous terms stay out of the book-wide map and use line entries."""
+        result = build_configuration_maps([
+            [("猫", "ねこ"), ("生", "い")],
+            [("生", "は")],
+        ])
+        self.assertEqual(result["furigana"], {"猫": "ねこ"})
+        self.assertEqual(result["lines"], {"1": {"生": "い"}, "2": {"生": "は"}})
+        self.assertEqual(result["stats"]["ambiguous_terms"], 1)
+
+    def test_manual_book_override_is_not_generated(self) -> None:
+        """Verify an existing book-wide reading always wins over generated readings."""
+        result = build_configuration_maps(
+            [[("猫", "ねこ")]],
+            book_overrides={"猫": "ねこ"},
+        )
+        self.assertEqual(result["furigana"], {})
+        self.assertEqual(result["stats"]["annotations"], 0)
 
 
 class ServerTests(unittest.TestCase):

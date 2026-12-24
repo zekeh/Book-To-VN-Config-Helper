@@ -32,6 +32,8 @@ def main() -> None:
         "--noconfirm",
         "--noconsole" if not windowed else "",
         f"--add-data={ROOT / 'web'}{os.pathsep}web",
+        "--collect-data",
+        "ipadic",
         f"--distpath={ROOT / 'dist'}",
         f"--workpath={build_root}",
         f"--specpath={build_root}",

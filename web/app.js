@@ -102,6 +102,7 @@ function wireEvents() {
     refreshArtworkMatcher();
     setStatus(`Cleared line ${state.currentLine}.`);
   };
+  $("generateFurigana").onclick = () => generateBookFurigana().catch((error) => setStatus(error.message, true));
   $("matchArtwork").onclick = openArtworkMatcher;
   $("closeArtwork").onclick = closeArtworkMatcher;
   $("closeArtworkBottom").onclick = closeArtworkMatcher;
@@ -137,6 +138,8 @@ function wireEvents() {
     } : updatePreview);
   }
   $("speaker").addEventListener("input", updatePreview);
+  $("bookFurigana").addEventListener("input", updatePreview);
+  $("lineFurigana").addEventListener("input", updatePreview);
   document.querySelectorAll("[data-book]").forEach((input) => input.addEventListener("input", updatePreview));
   document.querySelectorAll("[data-color-for]").forEach((picker) => {
     picker.addEventListener("input", () => {

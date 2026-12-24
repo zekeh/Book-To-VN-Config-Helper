@@ -1,7 +1,7 @@
 /* Line editing forms, ranges, navigation, and passage-list rendering. */
 
 /** Collect nonempty line-level form values into a configuration patch. */
-function collectLinePatch() {
+function collectLinePatch(lenient = false) {
   const patch = {};
   const speaker = $("speaker").value;
   if (speaker.trim()) patch.speaker = speaker;
@@ -17,8 +17,12 @@ function collectLinePatch() {
     const value = parseInteger($(field).value);
     if (value !== undefined) patch[field] = value;
   }
-  const furigana = parseFurigana($("lineFurigana").value);
-  if (Object.keys(furigana).length) patch.furigana = furigana;
+  try {
+    const furigana = parseFurigana($("lineFurigana").value);
+    if (Object.keys(furigana).length) patch.furigana = furigana;
+  } catch (error) {
+    if (!lenient) throw error;
+  }
   return patch;
 }
 
@@ -103,6 +107,7 @@ function badgeForPatch(patch) {
   if (patch.music) badges.push("M");
   if (patch.voice) badges.push("V");
   if (patch.speaker) badges.push("S");
+  if (patch.furigana) badges.push("F");
   return badges.join("");
 }
 

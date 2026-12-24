@@ -66,6 +66,10 @@
         <label>Book-wide furigana <small>one pair per line: text=reading</small>
           <textarea id="bookFurigana" rows="3" spellcheck="false" placeholder="私=わたし&#10;猫=ねこ"></textarea>
         </label>
+        <div class="row furigana-tools">
+          <button id="generateFurigana" type="button">Generate furigana from book</button>
+          <span class="hint">Uses MeCab/IPAdic. Existing manual readings are kept; terms with multiple readings are written into line-specific config entries.</span>
+        </div>
       </details>
     </section>
 
@@ -87,6 +91,7 @@
         <h2>Line <span id="currentLineLabel">—</span></h2>
         <div id="chapterLabel" class="chapter-label"></div>
         <div id="passageText" class="passage"></div>
+        <div id="inheritedFurigana" class="inherited-furigana hidden"></div>
         <div id="artSuggestion" class="art-suggestion hidden"></div>
 
         <div class="style-grid">
@@ -106,7 +111,7 @@
           <label>Outline color<input id="outline_color" type="text" placeholder="#000000"><input data-line-color-for="outline_color" type="color"></label>
           <label>Voice volume<input id="voice_volume" type="number" min="0" max="100" placeholder="Book volume"></label>
         </div>
-        <label>Line furigana <small>one pair per line: text=reading</small>
+        <label>Line furigana <small>line-specific pairs only; book-wide entries also apply</small>
           <textarea id="lineFurigana" rows="3" spellcheck="false"></textarea>
         </label>
 
@@ -172,13 +177,13 @@
     </div>
   </div>
 
-  <script src="/js/core.js?v=20261223a"></script>
-  <script src="/js/assets.js?v=20261223a"></script>
-  <script src="/js/artwork-data.js?v=20261223a"></script>
-  <script src="/js/artwork-ui.js?v=20261223a"></script>
-  <script src="/js/lines.js?v=20261223a"></script>
-  <script src="/js/config.js?v=20261223a"></script>
-  <script src="/js/preview.js?v=20261223a"></script>
-  <script src="/app.js?v=20261223a"></script>
+  <script src="/js/core.js?v=20261223b"></script>
+  <script src="/js/assets.js?v=20261223b"></script>
+  <script src="/js/artwork-data.js?v=20261223b"></script>
+  <script src="/js/artwork-ui.js?v=20261223b"></script>
+  <script src="/js/lines.js?v=20261223b"></script>
+  <script src="/js/config.js?v=20261223b"></script>
+  <script src="/js/preview.js?v=20261223b"></script>
+  <script src="/app.js?v=20261223b"></script>
 </body>
 </html>
