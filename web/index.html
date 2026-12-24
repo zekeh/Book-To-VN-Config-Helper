@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Book-to-VN Config Helper</title>
-  <link rel="stylesheet" href="/style.css?v=20261221b">
+  <link rel="stylesheet" href="/style.css?v=20261223c">
 </head>
 <body>
   <header>
@@ -89,7 +89,7 @@
 
       <section class="panel editor-panel">
         <h2>Line <span id="currentLineLabel">—</span></h2>
-        <div id="chapterLabel" class="chapter-label"></div>
+        <button id="chapterLabel" type="button" class="chapter-label hidden" title="Use this chapter as the line range"></button>
         <div id="passageText" class="passage"></div>
         <div id="inheritedFurigana" class="inherited-furigana hidden"></div>
         <div id="artSuggestion" class="art-suggestion hidden"></div>
@@ -119,10 +119,12 @@
           <label>Range <input id="rangeInput" type="text" spellcheck="false" placeholder="12-18 or 12"></label>
           <div class="row wrap">
             <button id="saveLine" class="primary">Save line</button>
+            <button id="useChapterRange" type="button">Use chapter range</button>
             <button id="mergeRange">Merge into range</button>
             <button id="replaceRange">Replace range</button>
             <button id="clearLine" class="danger">Clear line</button>
           </div>
+          <div class="hint">Click the chapter title or Use chapter range, then choose Merge into range or Replace range.</div>
         </div>
 
         <details class="asset-browser">
@@ -177,13 +179,13 @@
     </div>
   </div>
 
-  <script src="/js/core.js?v=20261223b"></script>
-  <script src="/js/assets.js?v=20261223b"></script>
-  <script src="/js/artwork-data.js?v=20261223b"></script>
-  <script src="/js/artwork-ui.js?v=20261223b"></script>
-  <script src="/js/lines.js?v=20261223b"></script>
-  <script src="/js/config.js?v=20261223b"></script>
-  <script src="/js/preview.js?v=20261223b"></script>
-  <script src="/app.js?v=20261223b"></script>
+  <script src="/js/core.js?v=20261223c"></script>
+  <script src="/js/assets.js?v=20261223c"></script>
+  <script src="/js/artwork-data.js?v=20261223c"></script>
+  <script src="/js/artwork-ui.js?v=20261223c"></script>
+  <script src="/js/lines.js?v=20261223c"></script>
+  <script src="/js/config.js?v=20261223c"></script>
+  <script src="/js/preview.js?v=20261223c"></script>
+  <script src="/app.js?v=20261223c"></script>
 </body>
 </html>

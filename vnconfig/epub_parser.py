@@ -173,6 +173,7 @@ class EpubBook:
     passages: list[str] = field(default_factory=list)
     chapter_starts: list[int] = field(default_factory=list)  # zero-based
     chapter_titles: list[str] = field(default_factory=list)
+    chapter_end: int = 0  # zero-based exclusive story end; numerically the last one-based line
     image_pages: dict[int, list[str]] = field(default_factory=dict)  # zero-based anchor -> zip paths
     ruby_pages: dict[int, list[dict]] = field(default_factory=dict)
     media_files: list[str] = field(default_factory=list)
@@ -315,9 +316,9 @@ class EpubParser:
         """Parse spine chapters and infer visible chapter starts and titles."""
         sections: dict[int, str] = {}
         named: dict[int, str] = {}
+        targets: dict[int, str] = {}
         for chapter in spine:
             start = len(self.book.passages)
-            targets: dict[int, str] = {}
             try:
                 self._read_chapter(chapter)
             except Exception as exc:
@@ -326,6 +327,7 @@ class EpubParser:
             self._anchor_targets(chapter, toc, start, targets)
             if len(self.book.passages) > start:
                 self._process_chapter(start, targets, sections, named)
+                targets.clear()
         titles: dict[int, str]
         if any(NUMBERED_RE.search(label) for label in named.values()):
             titles = {
@@ -337,6 +339,7 @@ class EpubParser:
             self.chapter_end = len(self.book.passages)
         self.book.chapter_starts = sorted(titles)
         self.book.chapter_titles = [titles[index] for index in self.book.chapter_starts]
+        self.book.chapter_end = self.chapter_end
 
     def _process_chapter(self, start: int, targets: dict[int, str], sections: dict[int, str], named: dict[int, str]) -> None:
         """Record a chapter start after skipping table-of-contents passages."""

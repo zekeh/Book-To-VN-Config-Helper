@@ -89,6 +89,8 @@ function wireEvents() {
   $("saveLine").onclick = () => {
     try { saveCurrentLine(); } catch (error) { setStatus(error.message, true); }
   };
+  $("chapterLabel").onclick = useCurrentChapterRange;
+  $("useChapterRange").onclick = useCurrentChapterRange;
   $("mergeRange").onclick = () => {
     try { applyToRange("merge"); } catch (error) { setStatus(error.message, true); }
   };

@@ -7,6 +7,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
+import zipfile
 
 import app as editor_app
 import vnconfig.book_payloads as book_payloads
@@ -32,6 +33,29 @@ class ParserTests(unittest.TestCase):
         self.assertIn("CHAPTER I", book.chapter_titles[0])
         self.assertEqual(book.chapter_starts[1], 103)  # displayed as line 104
         self.assertIn("rabbit-hole", book.passages[37].lower())
+
+    def test_image_only_chapter_title_navigation_applies_to_following_text(self) -> None:
+        """Verify EPUB navigation targeting an image-only title page labels the following text."""
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "image-title.epub"
+            with zipfile.ZipFile(path, "w") as epub:
+                epub.writestr("META-INF/container.xml", """<?xml version="1.0"?>
+<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>""")
+                epub.writestr("OEBPS/content.opf", """<?xml version="1.0"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Test</dc:title></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="title" href="title.xhtml" media-type="application/xhtml+xml"/><item id="text" href="text.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="title"/><itemref idref="text"/></spine></package>""")
+                epub.writestr("OEBPS/nav.xhtml", """<?xml version="1.0"?>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><body><nav epub:type="toc"><ol><li><a href="title.xhtml">第一章　開始</a></li></ol></nav></body></html>""")
+                epub.writestr("OEBPS/title.xhtml", """<?xml version="1.0"?>
+<html xmlns="http://www.w3.org/1999/xhtml"><body><h1><img src="title.jpg" alt=""/></h1></body></html>""")
+                epub.writestr("OEBPS/text.xhtml", """<?xml version="1.0"?>
+<html xmlns="http://www.w3.org/1999/xhtml"><body><p>Chapter text.</p></body></html>""")
+                epub.writestr("OEBPS/title.jpg", b"fake image")
+            book = read_epub(str(path))
+        self.assertEqual(book.passages, ["Chapter text."])
+        self.assertEqual(book.chapter_starts, [0])
+        self.assertEqual(book.chapter_titles, ["第一章 開始"])
+        self.assertEqual(book.chapter_end, 1)
+        self.assertEqual(book.image_pages[0], ["OEBPS/title.jpg"])
 
     def test_srt_and_epub_art_alignment(self) -> None:
         """Verify EPUB illustrations align to the expected subtitle cues."""

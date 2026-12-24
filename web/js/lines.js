@@ -65,14 +65,44 @@ function applyToRange(mode) {
   setStatus(`${mode === "replace" ? "Replaced" : "Merged into"} lines ${first}-${last}.`);
 }
 
+/** Return the one-based inclusive chapter range containing a line. */
+function chapterRangeForLine(line) {
+  const starts = state.book?.chapter_starts || [];
+  const chapters = starts.map((start, index) => ({
+    start,
+    title: state.book.chapter_titles[index] || `Chapter ${index + 1}`,
+  })).sort((a, b) => a.start - b.start);
+  if (!chapters.length) return null;
+  let chapterIndex = -1;
+  chapters.forEach((chapter, index) => {
+    if (chapter.start <= line) chapterIndex = index;
+  });
+  if (chapterIndex < 0) return null;
+  const storyEnd = Math.min(Number(state.book.chapter_end) || state.passages.length, state.passages.length);
+  const first = chapters[chapterIndex].start;
+  const last = Math.min(
+    chapterIndex + 1 < chapters.length ? chapters[chapterIndex + 1].start - 1 : storyEnd,
+    storyEnd,
+  );
+  if (line > last || first > last) return null;
+  return { first, last, title: chapters[chapterIndex].title };
+}
+
 /** Return the latest chapter title at or before a line. */
 function chapterForLine(line) {
-  if (!state.book || !state.book.chapter_starts.length) return "";
-  let result = "";
-  state.book.chapter_starts.forEach((start, index) => {
-    if (start <= line) result = state.book.chapter_titles[index] || `Chapter ${index + 1}`;
-  });
-  return result;
+  return chapterRangeForLine(line)?.title || "";
+}
+
+/** Fill the range input with the chapter containing the current line. */
+function useCurrentChapterRange() {
+  const chapter = chapterRangeForLine(state.currentLine);
+  if (!chapter) {
+    setStatus("This line is not inside a detected chapter.", true);
+    return false;
+  }
+  $("rangeInput").value = chapter.first === chapter.last ? String(chapter.first) : `${chapter.first}-${chapter.last}`;
+  setStatus(`Selected ${chapter.title}, lines ${chapter.first}-${chapter.last}. Choose Merge into range or Replace range.`);
+  return true;
 }
 
 /** Select a line and update the form, passage list, chapter, and preview. */
@@ -82,7 +112,9 @@ function showLine(line, keepForm = false) {
   state.currentLine = Math.min(Math.max(1, line), state.passages.length);
   const passage = state.passages[state.currentLine - 1];
   $("currentLineLabel").textContent = `${state.currentLine} / ${state.passages.length}`;
-  $("chapterLabel").textContent = chapterForLine(state.currentLine);
+  const chapter = chapterRangeForLine(state.currentLine);
+  $("chapterLabel").textContent = chapter ? `${chapter.title} • lines ${chapter.first}-${chapter.last}` : "";
+  $("chapterLabel").classList.toggle("hidden", !chapter);
   $("passageText").textContent = passage.text;
   $("jumpLine").value = state.currentLine;
   $("rangeInput").placeholder = `${state.currentLine}-${Math.min(state.passages.length, state.currentLine + 8)}`;
